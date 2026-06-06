@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocaSnap</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #05070f;
+            --gold: #c9a84c;
+            --gold2: #f0d080;
+            --surface: #0c1120;
+            --surface2: #111827;
+            --border: rgba(201,168,76,0.15);
+            --white: #f5f0e8;
+            --muted: #6b7080;
+            --text: #b8bcc8;
+            --green: #34d399;
+            --red: #f87171;
+            --blue: #60a5fa;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: var(--bg);
+            color: var(--white);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px; overflow-x: hidden; position: relative;
+        }
+        canvas.stars { position:fixed; inset:0; pointer-events:none; z-index:0; }
+        body::before {
+            content:''; position:fixed; top:-200px; left:50%; transform:translateX(-50%);
+            width:600px; height:600px;
+            background:radial-gradient(circle,rgba(201,168,76,0.07) 0%,transparent 65%);
+            pointer-events:none; z-index:0;
+        }
+        .container { width:100%; max-width:500px; position:relative; z-index:1; }
+
+        /* HEADER */
+        .app-header { text-align:center; margin-bottom:24px; animation:headerIn 0.8s cubic-bezier(0.16,1,0.3,1) both; }
+        @keyframes headerIn { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+        .logo-crown { font-size:1.8rem; margin-bottom:4px; display:block; animation:crownFloat 3s ease-in-out infinite; }
+        @keyframes crownFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+        .logo-title {
+            font-family:'Space Mono',monospace; font-size:2.2rem; font-weight:700;
+            background:linear-gradient(135deg,#c9a84c,#f0d080,#c9a84c); background-size:200% auto;
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+            animation:goldShine 3s linear infinite; letter-spacing:2px; margin-bottom:4px;
+        }
+        @keyframes goldShine { 0%{background-position:0% center} 100%{background-position:200% center} }
+        .logo-tagline { color:var(--muted); font-size:0.82rem; letter-spacing:1px; }
+
+        /* CARD */
+        .card {
+            background:linear-gradient(160deg,#0e1525,#080d1a);
+            border:1px solid var(--border); border-radius:24px; padding:28px;
+            box-shadow:0 0 0 1px rgba(201,168,76,0.05),0 30px 80px rgba(0,0,0,0.7);
+            position:relative; overflow:hidden;
+        }
+        .card::before {
+            content:''; position:absolute; top:0; left:15%; right:15%;
+            height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent);
+        }
+        .screen { display:none; }
+        .screen.active { display:block; animation:screenIn 0.38s cubic-bezier(0.16,1,0.3,1); }
+        @keyframes screenIn { from{opacity:0;transform:translateY(14px) scale(0.98)} to{opacity:1;transform:translateY(0) scale(1)} }
+
+        /* NAME SCREEN */
+        .name-form { display:flex; flex-direction:column; gap:14px; }
+        .name-form h2 { font-size:1.2rem; font-weight:900; color:var(--white); text-align:center; margin-bottom:4px; }
+        .name-form p { font-size:0.83rem; color:var(--muted); text-align:center; margin-bottom:8px; }
+        .name-input {
+            width:100%; background:rgba(255,255,255,0.03); border:1px solid rgba(201,168,76,0.2);
+            border-radius:12px; padding:14px 18px; font-family:'Tajawal',sans-serif; font-size:1rem;
+            color:var(--white); outline:none; transition:border-color 0.2s; text-align:center;
+        }
+        .name-input::placeholder { color:var(--muted); }
+        .name-input:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.08); }
+        .name-submit {
+            width:100%; background:linear-gradient(135deg,#b8963c,#f0d080,#b8963c); background-size:200% auto;
+            border:none; border-radius:12px; padding:15px; font-family:'Tajawal',sans-serif;
+            font-size:1.05rem; font-weight:700; color:#060a14; cursor:pointer;
+            transition:all 0.2s; animation:goldShine 2.5s linear infinite;
+        }
+        .name-submit:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(201,168,76,0.3); }
+
+        /* LEVELS SCREEN */
+        .hero-quote {
+            text-align:center; margin-bottom:24px; padding:18px;
+            background:rgba(201,168,76,0.04); border:1px solid rgba(201,168,76,0.1); border-radius:16px;
+            position:relative;
+        }
+        .hero-quote::before {
+            content:'"'; position:absolute; top:-14px; right:18px;
+            font-size:3.5rem; color:var(--gold); opacity:0.25; font-family:Georgia,serif; line-height:1;
+        }
+        .hero-quote p { font-size:0.95rem; color:var(--white); font-weight:500; line-height:1.7; margin-bottom:5px; }
+        .hero-quote span { font-size:0.75rem; color:var(--gold); opacity:0.7; }
+        .welcome-name { font-size:0.8rem; color:var(--gold); text-align:center; margin-bottom:12px; opacity:0.9; }
+
+        .section-title { font-size:0.68rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; text-align:center; }
+        .levels-list { display:flex; flex-direction:column; gap:8px; }
+        .level-card {
+            display:flex; align-items:center; gap:14px;
+            padding:14px 18px; background:rgba(255,255,255,0.02);
+            border:1px solid rgba(255,255,255,0.05); border-radius:14px;
+            cursor:pointer; transition:all 0.25s; text-align:right; position:relative; overflow:hidden;
+            width:100%;
+        }
+        .level-card::after { content:''; position:absolute; inset:0; opacity:0; transition:opacity 0.25s; }
+        .level-card.beginner::after { background:linear-gradient(90deg,rgba(120,130,155,0.08),transparent 60%); }
+        .level-card.medium::after   { background:linear-gradient(90deg,rgba(91,138,240,0.1),transparent 60%); }
+        .level-card.advanced::after { background:linear-gradient(90deg,rgba(251,146,60,0.1),transparent 60%); }
+        .level-card.expert::after   { background:linear-gradient(90deg,rgba(201,168,76,0.12),transparent 60%); }
+        .level-card:hover { transform:translateX(-5px); }
+        .level-card.beginner:hover { border-color:rgba(120,130,155,0.4); }
+        .level-card.medium:hover   { border-color:rgba(91,138,240,0.5); box-shadow:0 0 20px rgba(91,138,240,0.1); }
+        .level-card.advanced:hover { border-color:rgba(251,146,60,0.5); box-shadow:0 0 20px rgba(251,146,60,0.1); }
+        .level-card.expert:hover   { border-color:rgba(201,168,76,0.5); box-shadow:0 0 25px rgba(201,168,76,0.15); }
+        .level-card:hover::after { opacity:1; }
+        .level-icon { width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+        .beginner .level-icon { background:rgba(120,130,155,0.15); }
+        .medium .level-icon   { background:rgba(91,138,240,0.15); }
+        .advanced .level-icon { background:rgba(251,146,60,0.15); }
+        .expert .level-icon   { background:rgba(201,168,76,0.15); }
+        .level-info { flex:1; }
+        .level-name { font-size:1rem; font-weight:700; color:var(--white); margin-bottom:2px; }
+        .level-desc { font-size:0.76rem; color:var(--muted); }
+        .level-count { font-size:0.66rem; color:var(--green); margin-top:2px; }
+        .level-badge { font-size:0.66rem; font-weight:700; padding:3px 9px; border-radius:20px; letter-spacing:0.5px; }
+        .beginner .level-badge { background:rgba(120,130,155,0.15); color:#9aa0b0; }
+        .medium .level-badge   { background:rgba(91,138,240,0.15); color:#7ba4f5; }
+        .advanced .level-badge { background:rgba(251,146,60,0.15); color:#fb923c; }
+        .expert .level-badge   { background:rgba(201,168,76,0.2); color:var(--gold2); }
+
+        .header-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+        .leaderboard-btn {
+            display:flex; align-items:center; gap:6px; background:rgba(201,168,76,0.08);
+            border:1px solid rgba(201,168,76,0.2); border-radius:10px; padding:7px 12px;
+            color:var(--gold2); font-size:0.78rem; font-family:'Tajawal',sans-serif; cursor:pointer;
+            transition:all 0.2s;
+        }
+        .leaderboard-btn:hover { background:rgba(201,168,76,0.14); box-shadow:0 0 15px rgba(201,168,76,0.15); }
+
+        .tiktok-row { display:flex; align-items:center; justify-content:center; margin-top:20px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.04); }
+        .tiktok-link { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:0.8rem; text-decoration:none; transition:color 0.2s; }
+        .tiktok-link:hover { color:var(--white); }
+        .tiktok-link i { color:#ff0050; }
+
+        /* TYPE + COUNT */
+        .back-btn { background:none; border:none; color:var(--muted); font-size:0.8rem; font-family:'Tajawal',sans-serif; cursor:pointer; display:flex; align-items:center; gap:5px; margin-bottom:16px; padding:0; transition:color 0.2s; }
+        .back-btn:hover { color:var(--white); }
+        .step-label { font-size:0.66rem; letter-spacing:2.5px; text-transform:uppercase; color:var(--gold); opacity:0.8; margin-bottom:4px; }
+        .screen-title { font-size:1.15rem; font-weight:900; color:var(--white); line-height:1.4; margin-bottom:20px; }
+
+        .type-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .type-btn { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07); color:var(--text); padding:22px 16px; border-radius:16px; font-family:'Tajawal',sans-serif; cursor:pointer; transition:all 0.22s; display:flex; flex-direction:column; align-items:center; gap:8px; }
+        .type-btn .t-icon { font-size:1.8rem; }
+        .type-btn .t-label { font-size:1rem; font-weight:700; color:var(--white); }
+        .type-btn .t-sub { font-size:0.72rem; color:var(--muted); }
+        .type-btn:hover { border-color:var(--gold); background:rgba(201,168,76,0.06); transform:translateY(-3px); box-shadow:0 0 20px rgba(201,168,76,0.1); }
+
+        .motivate-bar { display:flex; align-items:center; gap:10px; background:rgba(201,168,76,0.06); border:1px solid rgba(201,168,76,0.12); border-radius:12px; padding:12px 16px; margin-bottom:18px; }
+        .motivate-bar i { color:var(--gold); }
+        .motivate-bar span { font-size:0.83rem; color:var(--text); }
+        .count-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+        .count-btn { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07); color:var(--white); padding:18px 10px; border-radius:14px; font-family:'Space Mono',monospace; font-size:1.4rem; font-weight:700; cursor:pointer; transition:all 0.2s; display:flex; flex-direction:column; align-items:center; gap:3px; }
+        .count-btn .c-sub { font-family:'Tajawal',sans-serif; font-size:0.62rem; color:var(--muted); font-weight:400; }
+        .count-btn:hover { border-color:var(--gold); background:rgba(201,168,76,0.07); transform:translateY(-3px); box-shadow:0 8px 20px rgba(201,168,76,0.1); }
+        .count-btn.hot { border-color:rgba(201,168,76,0.3); background:rgba(201,168,76,0.05); }
+        .count-btn.hot .c-sub { color:var(--gold); opacity:0.8; }
+
+        /* QUIZ */
+        .quiz-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        .score-pill { display:flex; align-items:center; gap:6px; background:rgba(201,168,76,0.1); border:1px solid rgba(201,168,76,0.2); padding:6px 14px; border-radius:20px; }
+        .score-pill i { color:var(--gold); font-size:0.78rem; }
+        .score-pill span { font-family:'Space Mono',monospace; font-size:0.88rem; color:var(--gold2); font-weight:700; }
+        .progress-wrap { flex:1; margin-right:14px; }
+        .prog-label { font-size:0.7rem; color:var(--muted); margin-bottom:5px; }
+        .progress-bar { height:3px; background:rgba(255,255,255,0.06); border-radius:10px; overflow:hidden; }
+        .progress-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold2)); border-radius:10px; transition:width 0.5s cubic-bezier(0.16,1,0.3,1); box-shadow:0 0 6px rgba(201,168,76,0.5); }
+
+        .word-card {
+            background:rgba(255,255,255,0.02); border:1px solid rgba(201,168,76,0.1);
+            border-radius:18px; padding:28px 20px; text-align:center; margin-bottom:14px;
+            position:relative; overflow:hidden; min-height:120px;
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+        }
+        .word-card::before { content:''; position:absolute; top:0; left:20%; right:20%; height:1px; background:linear-gradient(90deg,transparent,rgba(201,168,76,0.3),transparent); }
+        .word-en { font-family:'Space Mono',monospace; font-size:1.9rem; font-weight:700; color:var(--white); margin-bottom:10px; letter-spacing:-0.5px; }
+        .word-pron { display:inline-block; font-size:0.85rem; color:var(--gold2); background:rgba(201,168,76,0.08); border:1px solid rgba(201,168,76,0.15); padding:4px 14px; border-radius:20px; }
+
+        .streak-msg { text-align:center; font-size:0.78rem; color:var(--gold); min-height:18px; margin-bottom:8px; opacity:0; transition:opacity 0.3s; font-weight:700; letter-spacing:0.5px; }
+        .streak-msg.show { opacity:1; }
+
+        .quiz-options { display:flex; flex-direction:column; gap:8px; }
+        .quiz-opt { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); color:var(--text); padding:14px 18px; border-radius:12px; font-size:1rem; font-family:'Tajawal',sans-serif; text-align:right; cursor:pointer; transition:all 0.18s; display:flex; align-items:center; justify-content:space-between; width:100%; }
+        .quiz-opt:hover { border-color:rgba(201,168,76,0.3); background:rgba(201,168,76,0.05); color:var(--white); }
+        .quiz-opt.correct { border-color:var(--green); background:rgba(52,211,153,0.08); color:var(--green); }
+        .quiz-opt.wrong   { border-color:var(--red); background:rgba(248,113,113,0.07); color:var(--red); }
+        .opt-icon { font-size:0.82rem; opacity:0; }
+        .quiz-opt.correct .opt-icon,.quiz-opt.wrong .opt-icon { opacity:1; }
+
+        /* RESULT */
+        .result-top { text-align:center; padding:8px 0 22px; position:relative; }
+        .confetti-wrap { position:absolute; top:0; left:0; right:0; height:120px; overflow:hidden; pointer-events:none; }
+        .confetti-piece { position:absolute; width:8px; height:8px; border-radius:2px; animation:confettiFall 2s ease-in forwards; }
+        @keyframes confettiFall { 0%{opacity:1;transform:translateY(-20px) rotate(0deg)} 100%{opacity:0;transform:translateY(120px) rotate(360deg)} }
+        .result-badge { width:76px; height:76px; margin:0 auto 14px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; }
+        .result-badge.gold-badge { background:radial-gradient(circle,rgba(201,168,76,0.2),rgba(201,168,76,0.05)); border:2px solid rgba(201,168,76,0.4); box-shadow:0 0 30px rgba(201,168,76,0.2); animation:badgePulse 2s ease-in-out infinite; }
+        .result-badge.silver-badge { background:rgba(148,163,184,0.1); border:2px solid rgba(148,163,184,0.3); }
+        .result-badge.normal-badge { background:rgba(91,138,240,0.1); border:2px solid rgba(91,138,240,0.3); }
+        @keyframes badgePulse { 0%,100%{box-shadow:0 0 20px rgba(201,168,76,0.2)} 50%{box-shadow:0 0 40px rgba(201,168,76,0.4)} }
+        .result-msg { font-size:1.35rem; font-weight:900; color:var(--white); margin-bottom:5px; }
+        .result-sub { font-size:0.85rem; color:var(--muted); }
+        .score-ring-wrap { display:flex; align-items:center; justify-content:center; gap:22px; margin:18px 0; }
+        .score-stat { text-align:center; }
+        .score-stat .s-num { font-family:'Space Mono',monospace; font-size:2rem; font-weight:700; color:var(--gold2); display:block; }
+        .score-stat .s-label { font-size:0.68rem; color:var(--muted); letter-spacing:1px; }
+        .score-divider { width:1px; height:46px; background:rgba(255,255,255,0.07); }
+        .divider { border:none; border-top:1px solid rgba(255,255,255,0.05); margin:16px 0; }
+
+        /* PDF */
+        .pdf-card { background:linear-gradient(145deg,rgba(201,168,76,0.04),rgba(0,0,0,0.3)); border:1px solid rgba(201,168,76,0.2); border-radius:16px; padding:20px; position:relative; overflow:hidden; }
+        .pdf-card::before { content:''; position:absolute; top:0; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,rgba(201,168,76,0.4),transparent); }
+        .pdf-top { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+        .pdf-icon-wrap { width:36px; height:36px; background:rgba(201,168,76,0.12); border:1px solid rgba(201,168,76,0.2); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:0.95rem; }
+        .pdf-heading { font-size:0.92rem; font-weight:700; color:var(--white); }
+        .pdf-sub { font-size:0.72rem; color:var(--muted); }
+        .pdf-features { list-style:none; display:flex; flex-direction:column; gap:7px; margin-bottom:14px; }
+        .pdf-features li { display:flex; align-items:center; gap:9px; font-size:0.83rem; color:var(--text); }
+        .pdf-features li i { color:var(--green); font-size:0.72rem; flex-shrink:0; }
+        .pdf-footer { display:flex; align-items:center; gap:12px; }
+        .pdf-price { font-family:'Space Mono',monospace; font-size:1.4rem; font-weight:700; color:var(--gold2); white-space:nowrap; }
+        .cta-btn { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; background:linear-gradient(135deg,#059669,#10b981); color:white; text-decoration:none; padding:13px 18px; border-radius:10px; font-weight:700; font-size:0.9rem; font-family:'Tajawal',sans-serif; transition:all 0.2s; box-shadow:0 4px 20px rgba(16,185,129,0.25); }
+        .cta-btn:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(16,185,129,0.35); }
+        .replay-btn { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:10px; background:transparent; border:1px solid rgba(255,255,255,0.07); color:var(--muted); padding:12px; border-radius:10px; font-family:'Tajawal',sans-serif; font-size:0.86rem; cursor:pointer; transition:all 0.2s; }
+        .replay-btn:hover { border-color:rgba(255,255,255,0.15); color:var(--white); }
+        .result-actions { display:flex; gap:10px; margin-top:10px; }
+        .result-actions .replay-btn { flex:1; margin-top:0; }
+        .lb-result-btn { flex:1; display:flex; align-items:center; justify-content:center; gap:7px; background:rgba(201,168,76,0.08); border:1px solid rgba(201,168,76,0.2); color:var(--gold2); padding:12px; border-radius:10px; font-family:'Tajawal',sans-serif; font-size:0.86rem; cursor:pointer; transition:all 0.2s; }
+        .lb-result-btn:hover { background:rgba(201,168,76,0.14); }
+
+        /* LEADERBOARD SCREEN */
+        .lb-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+        .lb-title-wrap h2 { font-size:1.1rem; font-weight:900; color:var(--white); }
+        .lb-title-wrap p { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+        .lb-refresh-btn { background:none; border:1px solid rgba(255,255,255,0.08); border-radius:8px; color:var(--muted); padding:7px 10px; cursor:pointer; transition:all 0.2s; font-size:0.8rem; font-family:'Tajawal',sans-serif; display:flex; align-items:center; gap:5px; }
+        .lb-refresh-btn:hover { color:var(--white); border-color:rgba(255,255,255,0.2); }
+        .lb-list { display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; padding-left:2px; }
+        .lb-list::-webkit-scrollbar { width:3px; }
+        .lb-list::-webkit-scrollbar-track { background:transparent; }
+        .lb-list::-webkit-scrollbar-thumb { background:rgba(201,168,76,0.2); border-radius:10px; }
+        .lb-item {
+            display:flex; align-items:center; gap:12px;
+            background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05);
+            border-radius:12px; padding:12px 14px; transition:all 0.2s;
+        }
+        .lb-item.my-row { border-color:rgba(201,168,76,0.25); background:rgba(201,168,76,0.04); }
+        .lb-rank { font-family:'Space Mono',monospace; font-size:1rem; font-weight:700; min-width:28px; text-align:center; }
+        .lb-rank.r1 { color:#ffd700; }
+        .lb-rank.r2 { color:#c0c0c0; }
+        .lb-rank.r3 { color:#cd7f32; }
+        .lb-rank.rn { color:var(--muted); }
+        .lb-name { flex:1; font-size:0.92rem; font-weight:700; color:var(--white); }
+        .lb-meta { text-align:left; }
+        .lb-score { font-family:'Space Mono',monospace; font-size:0.95rem; font-weight:700; color:var(--gold2); }
+        .lb-level { font-size:0.65rem; color:var(--muted); margin-top:1px; }
+        .lb-loading { text-align:center; padding:30px; color:var(--muted); font-size:0.9rem; }
+        .lb-loading i { display:block; font-size:1.5rem; margin-bottom:8px; animation:spin 1s linear infinite; color:var(--gold); }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .lb-empty { text-align:center; padding:30px; color:var(--muted); font-size:0.88rem; }
+        .lb-empty span { display:block; font-size:2rem; margin-bottom:8px; }
+        .lb-error { text-align:center; padding:20px; }
+        .lb-error i { color:var(--red); font-size:1.4rem; display:block; margin-bottom:8px; }
+        .lb-error p { color:var(--muted); font-size:0.82rem; line-height:1.6; }
+        .saving-toast { text-align:center; font-size:0.75rem; color:var(--gold); margin-top:8px; opacity:0; transition:opacity 0.3s; min-height:16px; }
+        .saving-toast.show { opacity:1; }
+    </style>
+</head>
+<body>
+<canvas class="stars" id="starsCanvas"></canvas>
+
+<div class="container">
+    <div class="app-header">
+        <span class="logo-crown">👑</span>
+        <div class="logo-title">VocaSnap</div>
+        <div class="logo-tagline">تحدّي الكلمات الإنجليزية ⚡</div>
+    </div>
+
+    <div class="card">
+
+        <!-- ======= SCREEN: NAME ======= -->
+        <div id="screen-name" class="screen active">
+            <div style="text-align:center; margin-bottom:22px;">
+                <div style="font-size:2.8rem; margin-bottom:10px;">👋</div>
+            </div>
+            <div class="name-form">
+                <h2>أهلاً بك في VocaSnap!</h2>
+                <p>أدخل اسمك لتظهر في لوحة الترتيب العالمية</p>
+                <input type="text" class="name-input" id="player-name-input" placeholder="اكتب اسمك هنا..." maxlength="20" />
+                <button class="name-submit" onclick="submitName()">ابدأ التحدي <i class="fa-solid fa-arrow-left" style="margin-right:6px"></i></button>
+            </div>
+        </div>
+
+        <!-- ======= SCREEN: LEVELS ======= -->
+        <div id="screen-levels" class="screen">
+            <div class="header-row">
+                <div class="welcome-name" id="welcome-name-text" style="margin-bottom:0;"></div>
+                <button class="leaderboard-btn" onclick="showLeaderboard()">
+                    <i class="fa-solid fa-trophy"></i> ترتيب عالمي
+                </button>
+            </div>
+            <div class="hero-quote">
+                <p>كل كلمة تتعلمها اليوم هي خطوة نحو نسخة أفضل منك.</p>
+                <span>— ابدأ تحديك الآن</span>
+            </div>
+            <div class="section-title">اختر مستواك</div>
+            <div class="levels-list">
+                <button class="level-card beginner" onclick="selectLevel('beginner')">
+                    <div class="level-icon">🌱</div>
+                    <div class="level-info">
+                        <div class="level-name">مبتدئ</div>
+                        <div class="level-desc">كلمات وجمل أساسية للمبتدئين</div>
+                        <div class="level-count" id="count-beginner"></div>
+                    </div>
+                    <span class="level-badge">Starter</span>
+                </button>
+                <button class="level-card medium" onclick="selectLevel('medium')">
+                    <div class="level-icon">⚡</div>
+                    <div class="level-info">
+                        <div class="level-name">متوسط</div>
+                        <div class="level-desc">مفردات يومية واسعة النطاق</div>
+                        <div class="level-count" id="count-medium"></div>
+                    </div>
+                    <span class="level-badge">Medium</span>
+                </button>
+                <button class="level-card advanced" onclick="selectLevel('advanced')">
+                    <div class="level-icon">🔥</div>
+                    <div class="level-info">
+                        <div class="level-name">متقدم</div>
+                        <div class="level-desc">كلمات احترافية ومعقدة</div>
+                        <div class="level-count" id="count-advanced"></div>
+                    </div>
+                    <span class="level-badge">Advanced</span>
+                </button>
+                <button class="level-card expert" onclick="selectLevel('expert')">
+                    <div class="level-icon">👑</div>
+                    <div class="level-info">
+                        <div class="level-name">خبير</div>
+                        <div class="level-desc">للمتمكنين فقط — هل تجرؤ؟</div>
+                        <div class="level-count" id="count-expert"></div>
+                    </div>
+                    <span class="level-badge">Expert</span>
+                </button>
+            </div>
+            <div class="tiktok-row">
+                <a href="https://tiktok.com/@vocasnap" target="_blank" class="tiktok-link">
+                    <i class="fa-brands fa-tiktok"></i> تابعنا على TikTok &nbsp;@vocasnap
+                </a>
+            </div>
+        </div>
+
+        <!-- ======= SCREEN: TYPE ======= -->
+        <div id="screen-type" class="screen">
+            <button class="back-btn" onclick="showScreen('screen-levels')"><i class="fa-solid fa-chevron-right"></i> رجوع</button>
+            <div class="step-label">الخطوة ٢ من ٣</div>
+            <div class="screen-title">ماذا تريد أن تتحدى؟</div>
+            <div class="type-grid">
+                <button class="type-btn" onclick="selectType('words')">
+                    <span class="t-icon">🔤</span>
+                    <span class="t-label">كلمات</span>
+                    <span class="t-sub">مفردات سريعة</span>
+                </button>
+                <button class="type-btn" onclick="selectType('sentences')">
+                    <span class="t-icon">💬</span>
+                    <span class="t-label">جمل</span>
+                    <span class="t-sub">عبارات كاملة</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ======= SCREEN: COUNT ======= -->
+        <div id="screen-count" class="screen">
+            <button class="back-btn" onclick="showScreen('screen-type')"><i class="fa-solid fa-chevron-right"></i> رجوع</button>
+            <div class="step-label">الخطوة ٣ من ٣</div>
+            <div class="screen-title">كم سؤالاً في التحدي؟</div>
+            <div class="motivate-bar">
+                <i class="fa-solid fa-bolt-lightning"></i>
+                <span>كلما زاد العدد، زادت ثقتك بنفسك! 💪</span>
+            </div>
+            <div class="count-grid">
+                <button class="count-btn" onclick="startQuiz(5)">5<span class="c-sub">سريع</span></button>
+                <button class="count-btn hot" onclick="startQuiz(10)">10<span class="c-sub">⭐ الأكثر</span></button>
+                <button class="count-btn" onclick="startQuiz(20)">20<span class="c-sub">تحدي</span></button>
+                <button class="count-btn" onclick="startQuiz(30)">30<span class="c-sub">قوي</span></button>
+                <button class="count-btn" onclick="startQuiz(40)">40<span class="c-sub">محترف</span></button>
+                <button class="count-btn hot" onclick="startQuiz(50)">50<span class="c-sub">👑 خبير</span></button>
+            </div>
+        </div>
+
+        <!-- ======= SCREEN: QUIZ ======= -->
+        <div id="screen-quiz" class="screen">
+            <div class="quiz-top">
+                <div class="progress-wrap">
+                    <div class="prog-label" id="quiz-progress">السؤال 1 من 5</div>
+                    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+                </div>
+                <div class="score-pill">
+                    <i class="fa-solid fa-star"></i>
+                    <span id="quiz-score">0</span>
+                </div>
+            </div>
+            <div class="streak-msg" id="streak-msg"></div>
+            <div class="word-card" id="word-card"></div>
+            <div class="quiz-options" id="options-container"></div>
+        </div>
+
+        <!-- ======= SCREEN: RESULT ======= -->
+        <div id="screen-result" class="screen">
+            <div class="result-top">
+                <div class="confetti-wrap" id="confetti-wrap"></div>
+                <div class="result-badge" id="result-badge"><span id="result-emoji">🏆</span></div>
+                <div class="result-msg" id="feedback-title">أداء رائع!</div>
+                <div class="result-sub" id="result-sub">استمر في التطور</div>
+            </div>
+            <div class="score-ring-wrap">
+                <div class="score-stat"><span class="s-num" id="score-num">0</span><span class="s-label">صحيحة</span></div>
+                <div class="score-divider"></div>
+                <div class="score-stat"><span class="s-num" id="score-total">5</span><span class="s-label">إجمالي</span></div>
+                <div class="score-divider"></div>
+                <div class="score-stat"><span class="s-num" id="score-pct">0%</span><span class="s-label">نسبة النجاح</span></div>
+            </div>
+            <div class="saving-toast" id="saving-toast">⏳ جارٍ حفظ نتيجتك...</div>
+            <hr class="divider">
+            <div class="pdf-card">
+                <div class="pdf-top">
+                    <div class="pdf-icon-wrap">📚</div>
+                    <div><div class="pdf-heading">دليل VocaSnap الشامل</div><div class="pdf-sub">اختصر طريقك في تعلم الإنجليزية</div></div>
+                </div>
+                <ul class="pdf-features">
+                    <li><i class="fa-solid fa-circle-check"></i> 1000 كلمة وعبارة أساسية مترجمة</li>
+                    <li><i class="fa-solid fa-circle-check"></i> نطق كل كلمة مكتوب بالعربية</li>
+                    <li><i class="fa-solid fa-circle-check"></i> تصميم جميل ومريح للهاتف</li>
+                </ul>
+                <div class="pdf-footer">
+                    <div class="pdf-price">$2</div>
+                    <a href="https://payhip.com/b/3VfJM" target="_blank" class="cta-btn">تحميل الدليل <i class="fa-solid fa-download"></i></a>
+                </div>
+            </div>
+            <div class="result-actions">
+                <button class="replay-btn" onclick="showScreen('screen-levels')"><i class="fa-solid fa-rotate-right"></i> العب مجدداً</button>
+                <button class="lb-result-btn" onclick="showLeaderboard()"><i class="fa-solid fa-trophy"></i> الترتيب</button>
+            </div>
+        </div>
+
+        <!-- ======= SCREEN: LEADERBOARD ======= -->
+        <div id="screen-leaderboard" class="screen">
+            <button class="back-btn" onclick="showScreen('screen-levels')"><i class="fa-solid fa-chevron-right"></i> رجوع</button>
+            <div class="lb-header">
+                <div class="lb-title-wrap">
+                    <h2>🏆 لوحة الترتيب العالمية</h2>
+                    <p>أفضل 20 لاعب حول العالم</p>
+                </div>
+                <button class="lb-refresh-btn" onclick="loadLeaderboard()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            <div class="lb-list" id="lb-list">
+                <div class="lb-loading"><i class="fa-solid fa-circle-notch"></i>جارٍ التحميل...</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBhkd1MdXVdlxzmMsJ0mM33lgWgW7ytPig",
+    authDomain: "vocasnap-1132f.firebaseapp.com",
+    projectId: "vocasnap-1132f",
+    storageBucket: "vocasnap-1132f.firebasestorage.app",
+    messagingSenderId: "249835397565",
+    appId: "1:249835397565:web:19dfc238b493a40685b2d4",
+    measurementId: "G-6Z5HDGZR00"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// حفظ النتيجة في Firestore
+window.saveScoreToFirebase = async function(playerName, scoreVal, totalVal, levelVal) {
+    try {
+        const pct = Math.round((scoreVal / totalVal) * 100);
+        await addDoc(collection(db, "scores"), {
+            name: playerName,
+            score: scoreVal,
+            total: totalVal,
+            pct: pct,
+            level: levelVal,
+            timestamp: serverTimestamp()
+        });
+        return true;
+    } catch(e) {
+        console.error("Firebase save error:", e);
+        return false;
+    }
+};
+
+// تحميل الترتيب من Firestore
+window.fetchLeaderboard = async function() {
+    try {
+        const q = query(collection(db, "scores"), orderBy("pct", "desc"), orderBy("score", "desc"), limit(20));
+        const snap = await getDocs(q);
+        const rows = [];
+        snap.forEach(doc => rows.push(doc.data()));
+        return rows;
+    } catch(e) {
+        console.error("Firebase fetch error:", e);
+        return null;
+    }
+};
+</script>
+
+<script>
+/* ============================================================
+   قاعدة البيانات الموسعة — 50+ كلمة لكل مستوى
+   ============================================================ */
+const vocasnapDB = {
+    beginner: {
+        words: [
+            {q:"Book",p:"/bʊk/ بُوك",a:"كتاب",choices:["كتاب","قلم","مكتب","سيارة"]},
+            {q:"Water",p:"/ˈwɔːtər/ وُوتَر",a:"ماء",choices:["ماء","عصير","شاي","حليب"]},
+            {q:"Apple",p:"/ˈæpəl/ آبَل",a:"تفاحة",choices:["تفاحة","موز","برتقال","تمر"]},
+            {q:"School",p:"/skuːl/ سْكُول",a:"مدرسة",choices:["مدرسة","مستشفى","منزل","حديقة"]},
+            {q:"Cat",p:"/kæt/ كات",a:"قطة",choices:["قطة","كلب","طائر","أسد"]},
+            {q:"House",p:"/haʊs/ هاوس",a:"منزل",choices:["منزل","مدرسة","شارع","مدينة"]},
+            {q:"Dog",p:"/dɒɡ/ دوغ",a:"كلب",choices:["كلب","قطة","حصان","دجاجة"]},
+            {q:"Sun",p:"/sʌn/ سَن",a:"شمس",choices:["شمس","قمر","نجمة","سحابة"]},
+            {q:"Food",p:"/fuːd/ فُود",a:"طعام",choices:["طعام","شراب","ملابس","أثاث"]},
+            {q:"Tree",p:"/triː/ تْرِي",a:"شجرة",choices:["شجرة","زهرة","عشب","حجر"]},
+            {q:"Car",p:"/kɑːr/ كار",a:"سيارة",choices:["سيارة","دراجة","طائرة","سفينة"]},
+            {q:"Door",p:"/dɔːr/ دُور",a:"باب",choices:["باب","نافذة","سقف","أرضية"]},
+            {q:"Table",p:"/ˈteɪbəl/ تَيبَل",a:"طاولة",choices:["طاولة","كرسي","سرير","خزانة"]},
+            {q:"Chair",p:"/tʃer/ تشَير",a:"كرسي",choices:["كرسي","طاولة","وسادة","سجادة"]},
+            {q:"Pen",p:"/pen/ بِن",a:"قلم",choices:["قلم","كتاب","دفتر","مسطرة"]},
+            {q:"Bread",p:"/bred/ بْرِد",a:"خبز",choices:["خبز","أرز","بطاطس","جبن"]},
+            {q:"Milk",p:"/mɪlk/ مِلك",a:"حليب",choices:["حليب","عصير","ماء","شاي"]},
+            {q:"Bird",p:"/bɜːrd/ بِيرد",a:"طائر",choices:["طائر","سمكة","حشرة","ثعبان"]},
+            {q:"Fish",p:"/fɪʃ/ فِش",a:"سمكة",choices:["سمكة","طائر","قطة","حصان"]},
+            {q:"Rain",p:"/reɪn/ رَين",a:"مطر",choices:["مطر","ثلج","رياح","برد"]},
+            {q:"Night",p:"/naɪt/ نايت",a:"ليل",choices:["ليل","نهار","صباح","مساء"]},
+            {q:"Day",p:"/deɪ/ دَي",a:"يوم",choices:["يوم","أسبوع","شهر","سنة"]},
+            {q:"Friend",p:"/frend/ فْرَند",a:"صديق",choices:["صديق","أخ","جار","زميل"]},
+            {q:"Name",p:"/neɪm/ نَيم",a:"اسم",choices:["اسم","لقب","عنوان","رقم"]},
+            {q:"Hand",p:"/hænd/ هاند",a:"يد",choices:["يد","رجل","رأس","أنف"]},
+            {q:"Eye",p:"/aɪ/ آي",a:"عين",choices:["عين","أذن","فم","أنف"]},
+            {q:"Heart",p:"/hɑːrt/ هارت",a:"قلب",choices:["قلب","دماغ","رئة","كبد"]},
+            {q:"Road",p:"/roʊd/ رُود",a:"طريق",choices:["طريق","جسر","نفق","ميدان"]},
+            {q:"City",p:"/ˈsɪti/ سِيتِي",a:"مدينة",choices:["مدينة","قرية","حي","دولة"]},
+            {q:"Clock",p:"/klɒk/ كلوك",a:"ساعة",choices:["ساعة","تقويم","مذكرة","خريطة"]},
+            {q:"Flower",p:"/ˈflaʊər/ فلاوَر",a:"زهرة",choices:["زهرة","شجرة","عشب","نبات"]},
+            {q:"Color",p:"/ˈkʌlər/ كالَر",a:"لون",choices:["لون","شكل","حجم","وزن"]},
+            {q:"Music",p:"/ˈmjuːzɪk/ ميوزِك",a:"موسيقى",choices:["موسيقى","رسم","رياضة","قراءة"]},
+            {q:"Love",p:"/lʌv/ لَف",a:"حب",choices:["حب","كره","خوف","حزن"]},
+            {q:"Happy",p:"/ˈhæpi/ هابِي",a:"سعيد",choices:["سعيد","حزين","غاضب","خائف"]},
+            {q:"Sad",p:"/sæd/ سَاد",a:"حزين",choices:["حزين","سعيد","مندهش","خجول"]},
+            {q:"Big",p:"/bɪɡ/ بِغ",a:"كبير",choices:["كبير","صغير","طويل","قصير"]},
+            {q:"Small",p:"/smɔːl/ سمول",a:"صغير",choices:["صغير","كبير","ضخم","واسع"]},
+            {q:"Hot",p:"/hɒt/ هوت",a:"حار",choices:["حار","بارد","دافئ","لطيف"]},
+            {q:"Cold",p:"/koʊld/ كُولد",a:"بارد",choices:["بارد","حار","رطب","جاف"]},
+            {q:"Old",p:"/oʊld/ أُولد",a:"قديم",choices:["قديم","جديد","نادر","مستعمل"]},
+            {q:"New",p:"/njuː/ نيو",a:"جديد",choices:["جديد","قديم","ثمين","مختلف"]},
+            {q:"Child",p:"/tʃaɪld/ تشايلد",a:"طفل",choices:["طفل","شاب","كبير","طفلة"]},
+            {q:"Mother",p:"/ˈmʌðər/ مَذَر",a:"أم",choices:["أم","أب","أخت","جدة"]},
+            {q:"Father",p:"/ˈfɑːðər/ فاذَر",a:"أب",choices:["أب","أم","عم","خال"]},
+            {q:"Bed",p:"/bed/ بِد",a:"سرير",choices:["سرير","أريكة","كرسي","وسادة"]},
+            {q:"Cup",p:"/kʌp/ كَب",a:"كوب",choices:["كوب","طبق","ملعقة","شوكة"]},
+            {q:"Phone",p:"/foʊn/ فُون",a:"هاتف",choices:["هاتف","حاسوب","تلفاز","راديو"]},
+            {q:"Key",p:"/kiː/ كِي",a:"مفتاح",choices:["مفتاح","قفل","باب","نافذة"]},
+            {q:"Money",p:"/ˈmʌni/ مَنِي",a:"مال",choices:["مال","ذهب","فضة","بضاعة"]},
+            {q:"Paper",p:"/ˈpeɪpər/ بِيبَر",a:"ورقة",choices:["ورقة","قماش","خشب","معدن"]},
+            {q:"Window",p:"/ˈwɪndoʊ/ وِندُو",a:"نافذة",choices:["نافذة","باب","جدار","سقف"]},
+            {q:"Sky",p:"/skaɪ/ سكاي",a:"سماء",choices:["سماء","أرض","بحر","جبل"]},
+            {q:"Sea",p:"/siː/ سِي",a:"بحر",choices:["بحر","نهر","بحيرة","محيط"]},
+            {q:"River",p:"/ˈrɪvər/ رِيفَر",a:"نهر",choices:["نهر","بحر","بحيرة","ينبوع"]},
+            {q:"Moon",p:"/muːn/ مُون",a:"قمر",choices:["قمر","شمس","نجمة","كوكب"]},
+        ],
+        sentences: [
+            {q:"Good morning",p:"غُود مُورنِينغ",a:"صباح الخير",choices:["صباح الخير","مساء الخير","تصبح على خير","أهلاً بك"]},
+            {q:"Thank you",p:"ثانك يُو",a:"شكراً لك",choices:["شكراً لك","على الرحب","أرجوك","آسف"]},
+            {q:"How are you?",p:"هاو آر يُو؟",a:"كيف حالك؟",choices:["كيف حالك؟","من أنت؟","أين أنت؟","ما اسمك؟"]},
+            {q:"My name is",p:"ماي نِيم إز",a:"اسمي هو",choices:["اسمي هو","عمري هو","بلدي هو","مهنتي هي"]},
+            {q:"Good night",p:"غُود نايت",a:"تصبح على خير",choices:["تصبح على خير","صباح الخير","مساء الخير","أهلاً"]},
+            {q:"I love you",p:"آي لَف يُو",a:"أحبك",choices:["أحبك","أكرهك","أفتقدك","أشكرك"]},
+            {q:"See you later",p:"سِي يُو لِيتَر",a:"أراك لاحقاً",choices:["أراك لاحقاً","وداعاً","مرحباً","إلى اللقاء"]},
+            {q:"No problem",p:"نُو بروبلِم",a:"لا مشكلة",choices:["لا مشكلة","مشكلة كبيرة","ليس الآن","لا أعرف"]},
+            {q:"I am fine",p:"آي آم فاين",a:"أنا بخير",choices:["أنا بخير","أنا تعبان","أنا مشغول","أنا جاهز"]},
+            {q:"Excuse me",p:"إكسكيوز مِي",a:"عذراً",choices:["عذراً","شكراً","أهلاً","وداعاً"]},
+            {q:"I don't know",p:"آي دُونت نُو",a:"لا أعرف",choices:["لا أعرف","أعرف","أفهم","أسمع"]},
+            {q:"Good luck",p:"غُود لَك",a:"حظاً موفقاً",choices:["حظاً موفقاً","أحسنت","استمر","ابدأ الآن"]},
+            {q:"Come here",p:"كَم هِير",a:"تعال هنا",choices:["تعال هنا","اذهب هناك","انتظر هنا","ابق هناك"]},
+            {q:"I am sorry",p:"آي آم سُوري",a:"أنا آسف",choices:["أنا آسف","أنا سعيد","أنا موافق","أنا مستعد"]},
+            {q:"What time is it?",p:"وَت تايم إز إِت؟",a:"كم الساعة؟",choices:["كم الساعة؟","ما التاريخ؟","أين المكان؟","من المسؤول؟"]},
+        ]
+    },
+    medium: {
+        words: [
+            {q:"Challenge",p:"/ˈtʃælɪndʒ/ تشالينج",a:"تحدي",choices:["تحدي","مسابقة","مشكلة","فرصة"]},
+            {q:"Improve",p:"/ɪmˈpruːv/ إمبروف",a:"يطور",choices:["يطور","يقلل","يدمر","يغير"]},
+            {q:"Achieve",p:"/əˈtʃiːv/ أتشيف",a:"ينجز",choices:["ينجز","يفشل","يتوقف","يؤجل"]},
+            {q:"Develop",p:"/dɪˈveləp/ ديفيلوب",a:"يطوّر",choices:["يطوّر","يقلص","يهدم","يجمد"]},
+            {q:"Opportunity",p:"/ˌɒpərˈtjuːnɪti/ أوبَرتيونيتي",a:"فرصة",choices:["فرصة","تهديد","عقبة","تأخير"]},
+            {q:"Environment",p:"/ɪnˈvaɪrənmənt/ إنفايرنمِنت",a:"بيئة",choices:["بيئة","مجتمع","اقتصاد","سياسة"]},
+            {q:"Experience",p:"/ɪkˈspɪriəns/ إكسبيريَنس",a:"خبرة",choices:["خبرة","شهادة","مؤهل","معرفة"]},
+            {q:"Knowledge",p:"/ˈnɒlɪdʒ/ نوليدج",a:"معرفة",choices:["معرفة","جهل","نسيان","وهم"]},
+            {q:"Responsibility",p:"/rɪˌspɒnsəˈbɪlɪti/ ريسبونسيبيليتي",a:"مسؤولية",choices:["مسؤولية","حرية","سلطة","امتياز"]},
+            {q:"Communication",p:"/kəˌmjuːnɪˈkeɪʃən/ كوميونيكِيشِن",a:"تواصل",choices:["تواصل","انعزال","صمت","تجاهل"]},
+            {q:"Confidence",p:"/ˈkɒnfɪdəns/ كونفيدِنس",a:"ثقة",choices:["ثقة","خوف","شك","تردد"]},
+            {q:"Decision",p:"/dɪˈsɪʒən/ دِسيجِن",a:"قرار",choices:["قرار","تردد","رأي","اقتراح"]},
+            {q:"Understand",p:"/ˌʌndərˈstænd/ أندَرستاند",a:"يفهم",choices:["يفهم","يجهل","يتجاهل","ينسى"]},
+            {q:"Remember",p:"/rɪˈmembər/ ريمِمبَر",a:"يتذكر",choices:["يتذكر","ينسى","يتجاهل","يخطئ"]},
+            {q:"Schedule",p:"/ˈskedʒuːl/ سكِدجول",a:"جدول",choices:["جدول","تقرير","ملاحظة","وثيقة"]},
+            {q:"Government",p:"/ˈɡʌvənmənt/ غافَنمَنت",a:"حكومة",choices:["حكومة","برلمان","محكمة","وزارة"]},
+            {q:"Economy",p:"/ɪˈkɒnəmi/ إيكونَمي",a:"اقتصاد",choices:["اقتصاد","سياسة","اجتماع","قانون"]},
+            {q:"Culture",p:"/ˈkʌltʃər/ كالتشَر",a:"ثقافة",choices:["ثقافة","تقاليد","عادات","تراث"]},
+            {q:"Technology",p:"/tekˈnɒlədʒi/ تكنولَجي",a:"تكنولوجيا",choices:["تكنولوجيا","علوم","هندسة","طب"]},
+            {q:"Relationship",p:"/rɪˈleɪʃənʃɪp/ ريلِيشِنشِب",a:"علاقة",choices:["علاقة","صداقة","شراكة","عداوة"]},
+            {q:"Necessary",p:"/ˈnesəseri/ نِسِسِري",a:"ضروري",choices:["ضروري","اختياري","ثانوي","مكمل"]},
+            {q:"Important",p:"/ɪmˈpɔːtənt/ إمبورتَنت",a:"مهم",choices:["مهم","تافه","عادي","هامشي"]},
+            {q:"Available",p:"/əˈveɪləbəl/ أفِيلَبَل",a:"متوفر",choices:["متوفر","غير متاح","نادر","محدود"]},
+            {q:"Successful",p:"/səkˈsesful/ سَكسِسفُل",a:"ناجح",choices:["ناجح","فاشل","متوسط","عادي"]},
+            {q:"Difficult",p:"/ˈdɪfɪkəlt/ ديفيكَلت",a:"صعب",choices:["صعب","سهل","بسيط","واضح"]},
+            {q:"Describe",p:"/dɪˈskraɪb/ دِسكرايب",a:"يصف",choices:["يصف","يخفي","يكشف","يمسح"]},
+            {q:"Explain",p:"/ɪkˈspleɪn/ إكسبلَين",a:"يشرح",choices:["يشرح","يعقد","يعكس","يلغي"]},
+            {q:"Consider",p:"/kənˈsɪdər/ كَنسيدَر",a:"يأخذ بعين الاعتبار",choices:["يأخذ بعين الاعتبار","يتجاهل","يرفض","يوافق"]},
+            {q:"Suggest",p:"/səˈdʒest/ سَجِست",a:"يقترح",choices:["يقترح","يرفض","يصوت","يقرر"]},
+            {q:"Prepare",p:"/prɪˈper/ بريبِير",a:"يستعد",choices:["يستعد","يتأخر","يتكاسل","يترك"]},
+            {q:"Manage",p:"/ˈmænɪdʒ/ مانيج",a:"يدير",choices:["يدير","يتبع","يطيع","يراقب"]},
+            {q:"Support",p:"/səˈpɔːrt/ سَبُورت",a:"دعم",choices:["دعم","رفض","اعتراض","إهمال"]},
+            {q:"Include",p:"/ɪnˈkluːd/ إنكلُود",a:"يشمل",choices:["يشمل","يستثني","يحذف","يتجاهل"]},
+            {q:"Compare",p:"/kəmˈper/ كمبِير",a:"يقارن",choices:["يقارن","يتجاهل","يشابه","يختلف"]},
+            {q:"Measure",p:"/ˈmeʒər/ مِجَر",a:"يقيس",choices:["يقيس","يخمن","يقدر","يتجاهل"]},
+        ],
+        sentences: [
+            {q:"Practice makes perfect",p:"براكتيس مِيكس بيرفكت",a:"الممارسة تؤدي للإتقان",choices:["الممارسة تؤدي للإتقان","الوقت من ذهب","العقل السليم","الصبر مفتاح الفرج"]},
+            {q:"Every day is a new chance",p:"إفري دَي إز أ نيو تشانس",a:"كل يوم هو فرصة جديدة",choices:["كل يوم هو فرصة جديدة","لا أمل في الغد","الأمس أفضل من اليوم","الوقت يمر سريعاً"]},
+            {q:"I need your help",p:"آي نِيد يُور هِلب",a:"أحتاج مساعدتك",choices:["أحتاج مساعدتك","لا أريد منك شيئاً","أشكرك على كل شيء","أنا لا أحتاج أحداً"]},
+            {q:"Can you repeat that?",p:"كان يُو ريبِيت ذات؟",a:"هل يمكنك الإعادة؟",choices:["هل يمكنك الإعادة؟","هل أنت موافق؟","هل تفهم؟","هل أنت جاهز؟"]},
+            {q:"What do you think?",p:"وَت دُو يُو ثِنك؟",a:"ما رأيك؟",choices:["ما رأيك؟","ما هدفك؟","ماذا تريد؟","ما مشكلتك؟"]},
+            {q:"Let's work together",p:"لِتس وِرك تَغِدَر",a:"لنعمل معاً",choices:["لنعمل معاً","لنتنافس","لنتجاهل بعضنا","لنختلف"]},
+            {q:"I will do my best",p:"آي وِل دُو ماي بِست",a:"سأبذل قصارى جهدي",choices:["سأبذل قصارى جهدي","لن أحاول","سأستسلم","لا يهمني"]},
+            {q:"How long does it take?",p:"هاو لونغ دَز إت تِيك؟",a:"كم يستغرق ذلك؟",choices:["كم يستغرق ذلك؟","كم يكلف ذلك؟","كم المسافة؟","من المسؤول؟"]},
+            {q:"I agree with you",p:"آي أغرِي ويذ يُو",a:"أنا أتفق معك",choices:["أنا أتفق معك","أنا أختلف معك","أنا أتجاهلك","أنا غير متأكد"]},
+            {q:"It's not a big deal",p:"إتس نوت أ بِغ دِيل",a:"ليس أمراً كبيراً",choices:["ليس أمراً كبيراً","هذا مهم جداً","لن أنسى هذا","هذا يزعجني"]},
+        ]
+    },
+    advanced: {
+        words: [
+            {q:"Ambiguous",p:"/æmˈbɪɡjuəs/ أمبيغيوَس",a:"غامض",choices:["غامض","واضح","صريح","محدد"]},
+            {q:"Eloquent",p:"/ˈeləkwənt/ إيلِكوَنت",a:"بليغ",choices:["بليغ","متلعثم","صامت","مقتضب"]},
+            {q:"Perseverance",p:"/ˌpɜːrsɪˈvɪərəns/ بيرسيفيرَنس",a:"مثابرة",choices:["مثابرة","استسلام","تهاون","إهمال"]},
+            {q:"Skeptical",p:"/ˈskeptɪkəl/ سكِبتيكَل",a:"متشكك",choices:["متشكك","مؤمن","واثق","متفائل"]},
+            {q:"Inevitable",p:"/ɪnˈevɪtəbəl/ إنيفيتَبَل",a:"حتمي",choices:["حتمي","اختياري","ممكن","متوقع"]},
+            {q:"Sophisticated",p:"/səˈfɪstɪkeɪtɪd/ سوفيستيكِيتِد",a:"متطور",choices:["متطور","بدائي","بسيط","خام"]},
+            {q:"Diligent",p:"/ˈdɪlɪdʒənt/ ديليجِنت",a:"مجتهد",choices:["مجتهد","كسول","متهاون","عشوائي"]},
+            {q:"Profound",p:"/prəˈfaʊnd/ بروفاوند",a:"عميق",choices:["عميق","سطحي","بسيط","هزيل"]},
+            {q:"Acknowledge",p:"/əkˈnɒlɪdʒ/ أكنوليدج",a:"يعترف",choices:["يعترف","ينكر","يتجاهل","يتهرب"]},
+            {q:"Transparent",p:"/trænsˈpærənt/ ترانسبارنت",a:"شفاف",choices:["شفاف","معتم","خادع","مغلق"]},
+            {q:"Initiative",p:"/ɪˈnɪʃiətɪv/ إنيشيَتيف",a:"مبادرة",choices:["مبادرة","انتظار","تردد","سلبية"]},
+            {q:"Compromise",p:"/ˈkɒmprəmaɪz/ كومبرومايز",a:"تسوية",choices:["تسوية","تصادم","عناد","رفض"]},
+            {q:"Circumstances",p:"/ˈsɜːrkəmstænsɪz/ سيركمستانسيز",a:"ظروف",choices:["ظروف","أسباب","نتائج","أهداف"]},
+            {q:"Consequence",p:"/ˈkɒnsɪkwəns/ كونسيكوَنس",a:"عاقبة",choices:["عاقبة","سبب","هدف","دافع"]},
+            {q:"Fundamental",p:"/ˌfʌndəˈmentəl/ فاندَمِنتَل",a:"جوهري",choices:["جوهري","ثانوي","هامشي","سطحي"]},
+            {q:"Implement",p:"/ˈɪmplɪment/ إمبليمِنت",a:"ينفذ",choices:["ينفذ","يخطط","يقترح","يناقش"]},
+            {q:"Versatile",p:"/ˈvɜːrsətaɪl/ فيرسَتايل",a:"متعدد المواهب",choices:["متعدد المواهب","متخصص","محدود","جامد"]},
+            {q:"Resilient",p:"/rɪˈzɪliənt/ ريزيليَنت",a:"صمود",choices:["صمود","هشاشة","ضعف","انكسار"]},
+            {q:"Anticipate",p:"/ænˈtɪsɪpeɪt/ أنتيسيبِيت",a:"يتوقع",choices:["يتوقع","يفاجئ","يتجاهل","يأخذ"]},
+            {q:"Elaborate",p:"/ɪˈlæbərət/ إيلابَرَت",a:"يفصّل",choices:["يفصّل","يختصر","يحذف","يغيّر"]},
+            {q:"Facilitate",p:"/fəˈsɪlɪteɪt/ فَسيليتِيت",a:"ييسّر",choices:["ييسّر","يعقّد","يعيق","يمنع"]},
+            {q:"Predominant",p:"/prɪˈdɒmɪnənt/ بريدومينَنت",a:"سائد",choices:["سائد","نادر","استثنائي","غير معتاد"]},
+            {q:"Substantial",p:"/səbˈstænʃəl/ سَبستانشَل",a:"كبير",choices:["كبير","ضئيل","هزيل","تافه"]},
+            {q:"Articulate",p:"/ɑːrˈtɪkjuleɪt/ آرتيكيوليت",a:"يعبّر بوضوح",choices:["يعبّر بوضوح","يتلعثم","يصمت","يكتم"]},
+            {q:"Collaborate",p:"/kəˈlæbəreɪt/ كولابَريت",a:"يتعاون",choices:["يتعاون","ينفرد","يتنافس","يتعارض"]},
+            {q:"Perception",p:"/pərˈsepʃən/ بيرسِبشَن",a:"إدراك",choices:["إدراك","جهل","تجاهل","وهم"]},
+            {q:"Adapt",p:"/əˈdæpt/ أدابت",a:"يتكيف",choices:["يتكيف","يرفض","يتمسك","يعاند"]},
+            {q:"Innovative",p:"/ˈɪnəveɪtɪv/ إنوفِيتيف",a:"مبتكر",choices:["مبتكر","تقليدي","مكرر","روتيني"]},
+            {q:"Assessment",p:"/əˈsesmənt/ أسِسمَنت",a:"تقييم",choices:["تقييم","تقدير","إهمال","تجاهل"]},
+            {q:"Consistency",p:"/kənˈsɪstənsi/ كونسيستَنسي",a:"اتساق",choices:["اتساق","تذبذب","فوضى","تناقض"]},
+        ],
+        sentences: [
+            {q:"Actions speak louder than words",p:"أكشَنز سبيك لاودَر ذان وِردز",a:"الأفعال تتكلم أعلى من الكلام",choices:["الأفعال تتكلم أعلى من الكلام","الكلام أقوى من الأفعال","لا قيمة لشيء","الصمت من ذهب"]},
+            {q:"Think outside the box",p:"ثِنك آوتسايد ذا بوكس",a:"فكر خارج الصندوق",choices:["فكر خارج الصندوق","التزم بالتقاليد","لا تغير شيئاً","اتبع الروتين"]},
+            {q:"Rome wasn't built in a day",p:"روم وازنت بيلت إن أ دِي",a:"روما لم تُبنَ في يوم",choices:["روما لم تُبنَ في يوم","كل شيء يحدث بسرعة","الوقت يمر","المستقبل مجهول"]},
+            {q:"The sky is the limit",p:"ذا سكاي إز ذا ليميت",a:"السماء هي الحد",choices:["السماء هي الحد","لا أمل في النجاح","القيود لا تنتهي","لكل شيء سقف"]},
+            {q:"Every cloud has a silver lining",p:"إفري كلاود هاز أ سيلفَر لاينينغ",a:"بعد كل عسر يسر",choices:["بعد كل عسر يسر","الأمور تسوء دائماً","لا خير في المصاعب","الحياة قاسية"]},
+            {q:"Knowledge is power",p:"نوليدج إز باور",a:"المعرفة قوة",choices:["المعرفة قوة","الجهل نعمة","الخبرة ليست مهمة","القوة هي المال"]},
+            {q:"Time flies when you're having fun",p:"تايم فلايز وِن يُور هافينغ فَن",a:"الوقت يمر بسرعة وقت المتعة",choices:["الوقت يمر بسرعة وقت المتعة","الوقت يتوقف عند الفرح","المتعة ممنوعة","الوقت ثمين دائماً"]},
+            {q:"It's better to be safe than sorry",p:"إتس بِتَر تو بِي سِيف ذان سوري",a:"الوقاية خير من العلاج",choices:["الوقاية خير من العلاج","خذ المخاطرة دائماً","لا تفكر كثيراً","اتبع عواطفك"]},
+        ]
+    },
+    expert: {
+        words: [
+            {q:"Ephemeral",p:"/ɪˈfemərəl/ إيفيمَرَل",a:"عابر",choices:["عابر","دائم","خالد","ثابت"]},
+            {q:"Serendipity",p:"/ˌserənˈdɪpɪti/ سيرنديبيتي",a:"حظ سعيد",choices:["حظ سعيد","مصيبة","مفاجأة سيئة","عقبة"]},
+            {q:"Pragmatic",p:"/præɡˈmætɪk/ براغماتيك",a:"براغماتي",choices:["براغماتي","مثالي","عاطفي","رومانسي"]},
+            {q:"Paradox",p:"/ˈpærədɒks/ بارَدوكس",a:"مفارقة",choices:["مفارقة","حقيقة","بديهية","استنتاج"]},
+            {q:"Eloquence",p:"/ˈeləkwəns/ إيلِكوَنس",a:"فصاحة",choices:["فصاحة","تلعثم","صمت","ضجيج"]},
+            {q:"Catalyst",p:"/ˈkætəlɪst/ كاتَليست",a:"محفّز",choices:["محفّز","مُثبّط","عائق","عقبة"]},
+            {q:"Discrepancy",p:"/dɪˈskrepənsi/ ديسكريبَنسي",a:"تناقض",choices:["تناقض","تطابق","توافق","انسجام"]},
+            {q:"Quintessential",p:"/ˌkwɪntɪˈsenʃəl/ كوينتيسِنشَل",a:"جوهري بامتياز",choices:["جوهري بامتياز","ثانوي","هامشي","عرضي"]},
+            {q:"Conundrum",p:"/kəˈnʌndrəm/ كَنَندرَم",a:"معضلة",choices:["معضلة","حل بسيط","إجابة واضحة","قرار سهل"]},
+            {q:"Esoteric",p:"/ˌesəˈterɪk/ إيسوتيريك",a:"سري غامض",choices:["سري غامض","شائع","مألوف","واضح"]},
+            {q:"Ambivalent",p:"/æmˈbɪvələnt/ أمبيفَلَنت",a:"متذبذب",choices:["متذبذب","حازم","واضح","حاسم"]},
+            {q:"Meticulous",p:"/mɪˈtɪkjuləs/ ميتيكيولَس",a:"دقيق للغاية",choices:["دقيق للغاية","مهمل","عشوائي","فوضوي"]},
+            {q:"Tenacious",p:"/tɪˈneɪʃəs/ تينِيشَس",a:"عنيد في تحقيق الأهداف",choices:["عنيد في تحقيق الأهداف","سهل الاستسلام","متقلب","مترقب"]},
+            {q:"Vindicate",p:"/ˈvɪndɪkeɪt/ فيندِكِيت",a:"يبرئ",choices:["يبرئ","يتهم","يحكم على","يعاقب"]},
+            {q:"Juxtapose",p:"/ˈdʒʌkstəpoʊz/ جَكستَبُوز",a:"يضع جنباً إلى جنب",choices:["يضع جنباً إلى جنب","يفصل","يخفي","يدمج"]},
+            {q:"Superfluous",p:"/suːˈpɜːrfluəs/ سوبيرفلوَس",a:"زائد عن الحاجة",choices:["زائد عن الحاجة","ضروري","لا غنى عنه","جوهري"]},
+            {q:"Loquacious",p:"/loʊˈkweɪʃəs/ لوكوِيشَس",a:"ثرثار",choices:["ثرثار","صامت","مقتضب","كتوم"]},
+            {q:"Benevolent",p:"/bɪˈnevələnt/ بينيفَلَنت",a:"كريم محسن",choices:["كريم محسن","بخيل","قاسٍ","ظالم"]},
+            {q:"Condescending",p:"/ˌkɒndɪˈsendɪŋ/ كونديسِندينغ",a:"متعجرف",choices:["متعجرف","متواضع","محترم","لطيف"]},
+            {q:"Circumvent",p:"/ˌsɜːrkəmˈvent/ سيركَمفِنت",a:"يتحايل",choices:["يتحايل","يواجه","يتصدى","يحترم"]},
+            {q:"Magnanimous",p:"/mæɡˈnænɪməs/ ماغنانيمَس",a:"كريم النفس",choices:["كريم النفس","حقود","ضيق الأفق","بخيل"]},
+            {q:"Nonchalant",p:"/ˌnɒnʃəˈlɑːnt/ نونشَلانت",a:"لامبالٍ",choices:["لامبالٍ","قلق","مهتم","منتبه"]},
+            {q:"Omnipotent",p:"/ɒmˈnɪpətənt/ أومنيبَتَنت",a:"كلي القدرة",choices:["كلي القدرة","محدود","ضعيف","عاجز"]},
+            {q:"Perspicacious",p:"/ˌpɜːrspɪˈkeɪʃəs/ بيرسبيكِيشَس",a:"ثاقب النظر",choices:["ثاقب النظر","قصير النظر","ساذج","مغفل"]},
+            {q:"Recalcitrant",p:"/rɪˈkælsɪtrənt/ ريكالسيترَنت",a:"عنيد متمرد",choices:["عنيد متمرد","مطيع","خاضع","ممتثل"]},
+        ],
+        sentences: [
+            {q:"The pen is mightier than the sword",p:"ذا بِن إز مايتيَر ذان ذا سورد",a:"القلم أقوى من السيف",choices:["القلم أقوى من السيف","السيف أقوى من القلم","الكلام لا قيمة له","القوة في السلاح"]},
+            {q:"All that glitters is not gold",p:"أول ذات غليتَرز إز نوت غُولد",a:"ليس كل ما يلمع ذهباً",choices:["ليس كل ما يلمع ذهباً","كل ما يلمع ثمين","الذهب هو الأثمن","المظاهر لا تخدع"]},
+            {q:"Necessity is the mother of invention",p:"نيسيسيتي إز ذا مَذَر أوف إنفِنشَن",a:"الحاجة أم الاختراع",choices:["الحاجة أم الاختراع","الاختراع يأتي بالصدفة","لا جديد تحت الشمس","الأفكار تُستورد"]},
+            {q:"A stitch in time saves nine",p:"أ ستيتش إن تايم سِيفز ناين",a:"درهم وقاية خير من قنطار علاج",choices:["درهم وقاية خير من قنطار علاج","التأجيل حكمة","الوقت يحل المشاكل","لا تتعجل في قراراتك"]},
+            {q:"Birds of a feather flock together",p:"بيردز أوف أ فِذَر فلوك تَغِدَر",a:"شبيه الشيء منجذب إليه",choices:["شبيه الشيء منجذب إليه","الأضداد تتجاذب","الاختلاف يجمع","الفوارق تمحى مع الوقت"]},
+            {q:"The road to hell is paved with good intentions",p:"ذا رُود تو هِل إز بِيفد ويذ غُود إنتنشِنز",a:"النوايا الحسنة لا تكفي",choices:["النوايا الحسنة لا تكفي","النية تكفي لكل شيء","الأهداف تبرر الوسائل","الأمنيات وحدها تكفي"]},
+            {q:"Ignorance is bliss",p:"إغنورَنس إز بليس",a:"الجهل نعمة أحياناً",choices:["الجهل نعمة أحياناً","المعرفة دائماً نعمة","العلم واجب","الجهل يؤلم دائماً"]},
+            {q:"Fortune favors the bold",p:"فورتشَن فِيفَرز ذا بُولد",a:"الحظ يحالف الجريء",choices:["الحظ يحالف الجريء","الحذر يجلب النجاح","الانتظار ينتج الفرص","المتردد ينجح دائماً"]},
+        ]
+    }
+};
+
+/* ===== نجوم الخلفية ===== */
+const canvas = document.getElementById('starsCanvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+function initStars(){
+    stars=[];
+    for(let i=0;i<80;i++) stars.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*1.2+0.3,alpha:Math.random()*0.5+0.1,twinkleSpeed:Math.random()*0.015+0.005,dir:Math.random()>0.5?1:-1});
+}
+function animateStars(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s=>{ s.alpha+=s.twinkleSpeed*s.dir; if(s.alpha>=0.65||s.alpha<=0.05) s.dir*=-1; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle=`rgba(201,168,76,${s.alpha})`; ctx.fill(); });
+    requestAnimationFrame(animateStars);
+}
+resizeCanvas(); initStars(); animateStars();
+window.addEventListener('resize',()=>{resizeCanvas();initStars();});
+
+/* ===== حالة اللعبة ===== */
+let playerName = localStorage.getItem('vocasnap_player_name') || '';
+let currentLevel='', currentType='';
+let totalQ=5, currentIndex=0, score=0, streak=0;
+let questionsList=[];
+
+const streakMsgs=[
+    ["رائع! 🔥","أحسنت! ⭐","هكذا! 💪"],
+    ["2 متتالية! 🎯","لا تتوقف! ⚡","ممتاز! 👏"],
+    ["3 صح! 🌟","مذهل! 🏆","هكذا يكون التحدي! 💫"],
+    ["4+ متتالية! 👑","أنت خبير! 🧠","لا يوقفك شيء! 🔥🔥"],
+];
+
+/* ===== تحديث عداد الكلمات ===== */
+function updateWordCounts() {
+    ['beginner','medium','advanced','expert'].forEach(level => {
+        const db = vocasnapDB[level];
+        const wCount = db.words.length;
+        const sCount = db.sentences.length;
+        const el = document.getElementById('count-' + level);
+        if (el) el.textContent = `${wCount} كلمة · ${sCount} جملة`;
+    });
+}
+
+/* ===== شاشة الاسم ===== */
+function submitName() {
+    const input = document.getElementById('player-name-input');
+    const name = input.value.trim();
+    if (!name) { input.focus(); input.style.borderColor='var(--red)'; return; }
+    playerName = name;
+    localStorage.setItem('vocasnap_player_name', name);
+    document.getElementById('welcome-name-text').textContent = `أهلاً ${name} 👋`;
+    showScreen('screen-levels');
+}
+
+// إذا كان الاسم محفوظاً، اذهب مباشرة للمستويات
+window.addEventListener('load', () => {
+    updateWordCounts();
+    if (playerName) {
+        document.getElementById('welcome-name-text').textContent = `أهلاً ${playerName} 👋`;
+        document.getElementById('player-name-input').value = playerName;
+        showScreen('screen-levels');
+    }
+});
+
+// Enter في حقل الاسم
+document.getElementById('player-name-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitName();
+});
+
+/* ===== التنقل بين الشاشات ===== */
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function selectLevel(l){ currentLevel=l; showScreen('screen-type'); }
+function selectType(t) { currentType=t; showScreen('screen-count'); }
+
+/* ===== خلط Fisher-Yates ===== */
+function shuffleArray(array) {
+    let currentIndex = array.length, randomIndex;
+    while (currentIndex !== 0) {
+        randomIndex = Math.floor(Math.random() * currentIndex);
+        currentIndex--;
+        [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+    }
+    return array;
+}
+
+/* ===== بدء الاختبار مع نظام ذاكرة محسّن ===== */
+function startQuiz(count) {
+    totalQ = count; currentIndex = 0; score = 0; streak = 0;
+    document.getElementById('quiz-score').textContent = '0';
+
+    let allQuestions = vocasnapDB[currentLevel][currentType];
+
+    if (!allQuestions || allQuestions.length === 0) {
+        alert("عذراً، جاري إضافة كلمات هذا المستوى قريباً!");
+        return;
+    }
+
+    // نظام الذاكرة الذكية
+    let historyKey = `vocasnap_${currentLevel}_${currentType}_v2`;
+    let answeredIds = JSON.parse(localStorage.getItem(historyKey) || '[]');
+
+    // الكلمات التي لم يتمها
+    let unseenQuestions = allQuestions.filter(q => !answeredIds.includes(q.q));
+
+    // إذا لا يكفي عدد الكلمات الجديدة، أضف من المحفوظة مع تصفير جزئي
+    if (unseenQuestions.length < count) {
+        // اخلط كل الكلمات من جديد ولكن ابدأ بالكلمات غير المرئية أولاً
+        const remaining = count - unseenQuestions.length;
+        const seenQuestions = shuffleArray(allQuestions.filter(q => answeredIds.includes(q.q)));
+        unseenQuestions = [...unseenQuestions, ...seenQuestions.slice(0, remaining)];
+        // تصفير الذاكرة فقط عند نفاد الكلمات تماماً
+        if (unseenQuestions.length === 0) {
+            answeredIds = [];
+            unseenQuestions = [...allQuestions];
+        }
+    }
+
+    let shuffledUnseen = shuffleArray([...unseenQuestions]);
+    questionsList = shuffledUnseen.slice(0, Math.min(count, shuffledUnseen.length));
+
+    // تحديث قائمة الكلمات المشاهدة
+    questionsList.forEach(q => { if (!answeredIds.includes(q.q)) answeredIds.push(q.q); });
+    localStorage.setItem(historyKey, JSON.stringify(answeredIds));
+
+    showScreen('screen-quiz');
+    loadQuestion();
+}
+
+function loadQuestion(){
+    if(currentIndex >= questionsList.length){ endQuiz(); return; }
+
+    const pct=(currentIndex/totalQ)*100;
+    document.getElementById('progress-fill').style.width=pct+'%';
+    document.getElementById('quiz-progress').textContent=`السؤال ${currentIndex+1} من ${questionsList.length}`;
+
+    const q = questionsList[currentIndex];
+    document.getElementById('word-card').innerHTML=`<div class="word-en">${q.q}</div><div class="word-pron">${q.p}</div>`;
+
+    const shuffledChoices = shuffleArray([...q.choices]);
+    const container = document.getElementById('options-container');
+    container.innerHTML='';
+
+    shuffledChoices.forEach(choice=>{
+        const btn=document.createElement('button');
+        btn.className='quiz-opt';
+        btn.innerHTML=`<span>${choice}</span><i class="fa-solid opt-icon"></i>`;
+        btn.onclick=()=>checkAnswer(btn,choice,q.a,container);
+        container.appendChild(btn);
+    });
+}
+
+function checkAnswer(btn,selected,correct,container){
+    container.querySelectorAll('.quiz-opt').forEach(b=>b.onclick=null);
+    const ok=selected===correct;
+    if(ok){ btn.classList.add('correct'); btn.querySelector('.opt-icon').className='fa-solid fa-check opt-icon'; score++; document.getElementById('quiz-score').textContent=score; }
+    else  { btn.classList.add('wrong');   btn.querySelector('.opt-icon').className='fa-solid fa-xmark opt-icon'; container.querySelectorAll('.quiz-opt').forEach(b=>{ if(b.querySelector('span').textContent===correct) b.classList.add('correct'); }); }
+    showStreakMsg(ok);
+    currentIndex++;
+    setTimeout(loadQuestion, 900);
+}
+
+function showStreakMsg(ok){
+    const el=document.getElementById('streak-msg');
+    if(ok){ streak++; const pool=streakMsgs[Math.min(streak-1,streakMsgs.length-1)]; el.textContent=pool[Math.floor(Math.random()*pool.length)]; }
+    else  { streak=0; el.textContent=''; }
+    el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),800);
+}
+
+function spawnConfetti(){
+    const wrap=document.getElementById('confetti-wrap'); wrap.innerHTML='';
+    const colors=['#c9a84c','#f0d080','#34d399','#60a5fa','#f87171','#a78bfa'];
+    for(let i=0;i<22;i++){
+        const p=document.createElement('div'); p.className='confetti-piece';
+        p.style.cssText=`left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*0.8}s;animation-duration:${1.5+Math.random()}s;`;
+        wrap.appendChild(p);
+    }
+}
+
+/* ===== نهاية الاختبار + حفظ Firebase ===== */
+function endQuiz(){
+    document.getElementById('progress-fill').style.width='100%';
+    showScreen('screen-result');
+
+    const pct=score/questionsList.length;
+    document.getElementById('score-num').textContent=score;
+    document.getElementById('score-total').textContent=questionsList.length;
+    document.getElementById('score-pct').textContent=Math.round(pct*100)+'%';
+
+    const badge=document.getElementById('result-badge'); badge.className='result-badge';
+    let emoji,title,sub;
+    if(currentLevel==='expert'){
+        if(pct>=0.5){ emoji='👑'; title='مذهل! أداء على مستوى الخبراء'; sub='أنت في النخبة — استمر هكذا'; badge.classList.add('gold-badge'); spawnConfetti(); }
+        else         { emoji='🔥'; title='مستوى الخبراء صعب جداً'; sub='حاول مجدداً وستتجاوزه!'; badge.classList.add('normal-badge'); }
+    } else if(pct===1){ emoji='🏆'; title='مثالي! إجابات كاملة 100%'; sub='لا أحد يضاهيك اليوم!'; badge.classList.add('gold-badge'); spawnConfetti(); }
+    else if(pct>=0.8){ emoji='🌟'; title='رائع جداً! أداء متميز'; sub='أنت على بُعد خطوة من الكمال'; badge.classList.add('gold-badge'); spawnConfetti(); }
+    else if(pct>=0.6){ emoji='⭐'; title='عمل جيد! استمر في التطور'; sub='مع كل تحدٍ تزداد قوة'; badge.classList.add('silver-badge'); }
+    else if(pct>=0.4){ emoji='💪'; title='التكرار هو المفتاح'; sub='حاول مجدداً وستلاحظ الفرق'; badge.classList.add('normal-badge'); }
+    else              { emoji='📚'; title='كل بطل كان مبتدئاً يوماً ما'; sub='استمر — أنت قادر!'; badge.classList.add('normal-badge'); }
+    document.getElementById('result-emoji').textContent=emoji;
+    document.getElementById('feedback-title').textContent=title;
+    document.getElementById('result-sub').textContent=sub;
+
+    // حفظ النتيجة في Firebase
+    const toast = document.getElementById('saving-toast');
+    toast.textContent = '⏳ جارٍ حفظ نتيجتك...';
+    toast.classList.add('show');
+
+    if (typeof window.saveScoreToFirebase === 'function') {
+        window.saveScoreToFirebase(playerName || 'مجهول', score, questionsList.length, currentLevel).then(ok => {
+            toast.textContent = ok ? '✅ تم حفظ نتيجتك في الترتيب العالمي!' : '⚠️ تعذّر الحفظ — تحقق من الإنترنت';
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        });
+    } else {
+        toast.textContent = '⚠️ Firebase غير متصل';
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+}
+
+/* ===== لوحة الترتيب ===== */
+const levelLabels = { beginner:'مبتدئ', medium:'متوسط', advanced:'متقدم', expert:'خبير' };
+const rankEmojis = ['🥇','🥈','🥉'];
+
+async function loadLeaderboard() {
+    const list = document.getElementById('lb-list');
+    list.innerHTML = '<div class="lb-loading"><i class="fa-solid fa-circle-notch"></i>جارٍ التحميل...</div>';
+
+    if (typeof window.fetchLeaderboard !== 'function') {
+        list.innerHTML = '<div class="lb-error"><i class="fa-solid fa-triangle-exclamation"></i><p>Firebase غير متصل. تحقق من الإنترنت وأعد المحاولة.</p></div>';
+        return;
+    }
+
+    const rows = await window.fetchLeaderboard();
+
+    if (rows === null) {
+        list.innerHTML = '<div class="lb-error"><i class="fa-solid fa-triangle-exclamation"></i><p>حدث خطأ في التحميل. تأكد من إعدادات Firebase وأعد المحاولة.</p></div>';
+        return;
+    }
+
+    if (rows.length === 0) {
+        list.innerHTML = '<div class="lb-empty"><span>🏁</span>لا توجد نتائج بعد — كن أول من يلعب!</div>';
+        return;
+    }
+
+    list.innerHTML = '';
+    rows.forEach((row, idx) => {
+        const rank = idx + 1;
+        const isMe = row.name === playerName;
+        const rankClass = rank <= 3 ? 'r' + rank : 'rn';
+        const rankDisplay = rank <= 3 ? rankEmojis[rank - 1] : '#' + rank;
+        const levelLabel = levelLabels[row.level] || row.level || '';
+
+        const item = document.createElement('div');
+        item.className = 'lb-item' + (isMe ? ' my-row' : '');
+        item.innerHTML = `
+            <div class="lb-rank ${rankClass}">${rankDisplay}</div>
+            <div class="lb-name">${escapeHtml(row.name)}${isMe ? ' <span style="font-size:0.65rem;color:var(--gold);opacity:0.8">(أنت)</span>' : ''}</div>
+            <div class="lb-meta">
+                <div class="lb-score">${row.pct}%</div>
+                <div class="lb-level">${row.score}/${row.total} · ${levelLabel}</div>
+            </div>
+        `;
+        list.appendChild(item);
+    });
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showLeaderboard() {
+    showScreen('screen-leaderboard');
+    loadLeaderboard();
+}
+
+// تصدير الدوال للـ onclick
+window.submitName = submitName;
+window.showScreen = showScreen;
+window.selectLevel = selectLevel;
+window.selectType = selectType;
+window.startQuiz = startQuiz;
+window.showLeaderboard = showLeaderboard;
+window.loadLeaderboard = loadLeaderboard;
+</script>
+</body>
+</html>
